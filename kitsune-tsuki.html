@@ -1,0 +1,206 @@
+<style>
+    p, #poem-container { 
+        font: 1.7em serif; 
+    }
+
+    p { 
+        margin: 0 20px; 
+    }
+
+    body {
+      overflow: auto;
+    }
+
+    #poem-container { 
+        overflow: hidden; 
+        height: 67vh; 
+    }
+
+    #poem-line { 
+        transition: .3s linear; 
+    }
+
+    #poem-line * { 
+        position: absolute; 
+        transform-origin: 0; 
+        translate: 0 -50%; 
+    }
+</style>
+
+<div id="poem-container" role="img" aria-label="scrolling poem of two meandering lines, full description in source code">
+    <div id="poem-line"></div>
+</div>
+
+<div id="years"></div>
+
+<button id="animate" style="font-size:1.7em; margin:20px">animate</button>
+
+<p id="read" role="group" aria-label="read lines aloud, pitch changes with meandering">
+    read aloud:
+    <label><input type="checkbox" id="read-us">us</label>
+    <label><input type="checkbox" id="read-fox">fox</label>
+</p>
+
+<script>
+    const byId = id => document.getElementById(id);
+
+    const stage = byId("poem-container");
+    const strip = byId("poem-line");
+    const years = byId("years");
+    const button = byId("animate");
+    const readAloud = byId("read-");
+    const readUsBox = byId("read-us");
+    const readFoxBox = byId("read-fox");
+
+    const COLUMN_WIDTH = 12;
+    const TICK_MS = 300;
+    const FOX_MIN = 2,  FOX_MAX = 45;
+    const OUR_MIN = 46, OUR_MAX = 88;
+    const PRIME_BAN_TICKS = 250;
+
+    const OUR_TEXT = "you have m y dim ples... ";
+    const FOX_TEXT = "... the Em press cried aloud, bent her body and rolled on the floor so violently that the bedroom  nearly collapsed. In the m eantim e there appeared from  the north-w est corner of the bed curtain a fox-spirit w hich anxiously ran to and fro in all directions.  ";
+
+    let foxPeriod;
+    let ourPeriod;
+    let history;
+    let stageWidth;
+    let stageHeight;
+    let timer;
+    let tick = 0;
+    let runStartTick;
+
+    const speech = speechSynthesis;
+
+    const ourVoice = { checkbox: readUsBox,  word: "" };
+    const foxVoice = { checkbox: readFoxBox, word: "" };
+
+    function gcd(a, b) {
+        return b ? gcd(b, a % b) : a;
+    }
+
+    function isPrime(n, divisor = 2) {
+        return n % divisor ? isPrime(n, divisor + 1) : divisor === n;
+    }
+
+    function randomInt(min, max) {
+        return Math.floor(min + Math.random() * (max - min + 1));
+    }
+
+    function periodToY(period, isFox) {
+        const fraction = isFox
+        ? (period - 2) / 43
+        : (period - 46) / 42;
+        return stageHeight - 40 - fraction * (stageHeight - 80);
+    }
+
+    function glyph(text, column, y, previousY = y) {
+        const angle = Math.atan2(y - previousY, COLUMN_WIDTH);
+        return `<span style="left:${column * COLUMN_WIDTH}px;top:${y}px;rotate:${angle}rad">${text}</span>`;
+    }
+
+    function nextCharacter(text, index, y, voice) {
+        index %= text.length;
+        const character = text[index];
+
+        if (character > " ") {
+            voice.word += character;
+        } 
+        
+        else if (!/[mw]/.test(text[index - 1])) {
+            if (/\w/.test(voice.word) && voice.checkbox.checked) {
+            const utterance = new SpeechSynthesisUtterance(voice.word);
+            utterance.pitch = 2 - 2 * y / stageHeight;
+            utterance.rate  = 0.6 + 0.6 * (readUsBox.checked + readFoxBox.checked);
+            speech.speak(utterance);
+        }
+        voice.word = "";
+        }
+
+        return character;
+    }
+
+    function render() {
+        years.innerHTML = `<p>we emerge every ${ourPeriod} years</p><p>the fox emerges every ${foxPeriod} years</p>`;
+
+        strip.innerHTML = history.map((column, i) => {
+        const previous = history[i - 1] || column;
+        return (
+            glyph(column.ourCharacter, column.tick,
+              periodToY(column.ourPeriod), periodToY(previous.ourPeriod)) +
+            glyph(column.foxCharacter, column.tick,
+              periodToY(column.foxPeriod, true), periodToY(previous.foxPeriod, true)) +
+            glyph(column.ourLabel, column.tick, stageHeight - 15) +
+            glyph(column.foxLabel, column.tick, stageHeight - 15)
+        );
+        }).join("");
+
+        strip.style.translate = stageWidth - COLUMN_WIDTH * tick - COLUMN_WIDTH + "px";
+    }
+
+    function reset() {
+        foxPeriod = randomInt(FOX_MIN, FOX_MAX);
+
+        do {
+            ourPeriod = randomInt(OUR_MIN, OUR_MAX);
+        } while (isPrime(ourPeriod));
+
+        history = [];
+        runStartTick = tick;
+        ourVoice.word = foxVoice.word = "";
+        speech.cancel();
+        render();
+    }
+
+    function step() {
+        tick++;
+        const age = tick - runStartTick;
+
+        const mutant = randomInt(FOX_MIN, OUR_MAX);
+
+        if (mutant <= FOX_MAX) {
+            if (gcd(mutant, ourPeriod) > gcd(foxPeriod, ourPeriod)) {
+            foxPeriod = mutant;
+        }
+        } 
+        else {
+            const banned = isPrime(mutant) && age < PRIME_BAN_TICKS;
+            if (!banned && gcd(foxPeriod, mutant) < gcd(foxPeriod, ourPeriod)) {
+                ourPeriod = mutant;
+            }
+        }
+
+        history.push({
+            tick,
+            foxPeriod,
+            ourPeriod,
+            foxLabel:     age % foxPeriod ? "" : "fox",
+            ourLabel:     age % ourPeriod ? "" : "us",
+            ourCharacter: nextCharacter(OUR_TEXT, age - 1, periodToY(ourPeriod),       ourVoice),
+            foxCharacter: nextCharacter(FOX_TEXT, age - 1, periodToY(foxPeriod, true), foxVoice),
+        });
+
+        if (history.length > stageWidth / COLUMN_WIDTH + 2) {
+            history.shift();
+        }
+
+        render();
+    }
+
+    function handleResize() {
+        stageWidth  = stage.clientWidth;
+        stageHeight = stage.clientHeight;
+        render();
+    }
+    window.onresize = handleResize;
+
+    animateButton.addEventListener("click", () => {
+        reset();
+        timer ||= setInterval(step, TICK_MS);
+    });
+
+    readAloud.addEventListener("change", () => speech.cancel());
+
+    reset();
+    handleResize();
+</script>
