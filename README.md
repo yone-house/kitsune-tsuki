@@ -1,2 +1,30 @@
-# kitsune-tsuki
-Code for "Kitsune-tsuki" in Taper #17
+# "Kitsune-tsuki" in Taper #17
+This repository holds the full human-readable and accessible code for my poem, "Kitsune-tsuki". The version published in Taper is minified, to fit within the 2KB size limit.
+
+The rendered version of the full readable and accessible code can be found at [yone.house/kitsune-tsuki](https://yone.house/kitsune-tsuki).
+
+## Artist Statement
+
+This poem is a simulation of the temporal “predator-prey” model found in Eric Goles, Oliver Schulz, and Mario Markus’s paper, “A Biological Generator of Prime Numbers” <https://www.mariomarkus.com/save/biological-primes.pdf> (Nonlinear Phenomena in Complex Systems Vol. 3, No. 2, 2000). Inspired by investigating and modeling the cicada’s prime-periodic behavior (e.g. 7, 13, 17 year generations), the paper defines a mathematical predator-prey relationship that always stabilizes at prime number prey generational periods, i.e. the number of years between ancestors optimal for continued existence of the prey always arrives at a prime. While it has been obscured in minification, the fundamental relation the two groups share is Fx = 2*gcd(X,Y)/Y-1, and Fy = 1-2*gcd(X,Y)/X, where X is the “predator” and Y is the “prey.” This relation, paired with some randomly-generated mutation, is the fundamental structure of the model. The poem runs differently every time the button is pressed.
+
+The paper demonstrates an overlap of biological modeling’s attempt at understanding life cycles with number theory’s attempt at understanding prime numbers. It also overlaps with my attempt at understanding my ancestors, due to the simple facts that my grandmother was 61 when I was born, and we both seem to be generationally tied to another animal population. This poem explores that relationship.
+
+“Kitsune-tsuki,” most commonly translated to English as “fox possession,” is the term used in traditional Japanese medicine to describe what is now called “mania” or “psychosis,” and was a common diagnosis through the early 20th century (predominantly for women). It describes erratic and heightened behavior as being caused by a fox-spirit inhabiting a person’s body, symptoms which are also characteristic of something my Japanese grandmother and I both carry with us, what western medicine now calls “bipolar disorder.” It follows that the fox is X, and we are Y.
+
+When I first learned of kitsune-tsuki in Jami Nakamura Lin’s book The Night Parade: A Speculative Memoir, it did feel like my grandmother and I are prey, pursued by a predator that consumes and destroys us. It is hard to consider this disorder as anything but painful and destructive and life-threatening in the context of our society. However, while it certainly has been in moments, Jami complicates that flattening notion, especially in this passage citing H. Yumi Kim’s Madness in the Family: Women, Care, and Illness in Japan:
+
+> [Kim] says the term “fox possession” is not the most accurate translation for kitsune-tsuki. A better term would be “fox-attachment,” she explains: “‘Tsuki’ conjures a form of superficial contact, one that occurs at the surface, as if fox spirits and humans are two surfaces that stick to one another, rather than a deep and penetrating form of ownership, as the English word ‘possession’ suggests.”
+
+This poem is about a relationship, not necessarily a chase or a hunt, but simply of two populations whose ancestors follow the other’s. Two spirits that are stuck together—when one changes, so does the other. In the functions that define this model, each ancestor considers our combined histories, our greatest common divisors, in their decision to arrive.
+
+One repeating line of this poem is the last full sentence I remember my grandmother saying to me before she died, and its movement visualizes the changing period of our ancestors’ generational spans, each letter representing one ancestor. The second is a line from the 12th century Fusō Ryakuki by Kōen, as translated in 1908 by Marinus Willem de Visser, describing a fox spirit leaving the body of a 10th century Japanese empress after a period of kitsune-tsuki. That line moves with the fox’s changing generational spans, and the text describes the fox panicking when it is not with the human. In building this poem I am learning to empathize with the fox.
+
+In this simulation, both lines permanently stabilize when the human generational span arrives at a prime number. Perhaps 61 is is the prime that my ancestors, or even just my grandmother, discovered. While the base model describes the prime as being ideal for *avoiding* interactions with the fox, I interpret it as just us finding a steady equilibrium, settling upon a relationship that most effectively guarantees survival for both populations. This poem makes me grateful for both my ancestors and the fox’s, for all the unpredictability and chaos and pain they experienced, and all the careful consideration and wisdom they passed down that led to us both being here together. While the fox and I still have a complicated relationship, that prime number, 61, might signify that our ancestors found the best way to guarantee each of our continued survivals. And I think they have—I am still alive, and every time I see a fox I know that they are too.
+
+The interweaving words “fox” and “us” at the bottom of the canvas visualize the approximate intervals of each individual generation’s arrival, demonstrating the chaotic flux for each individual ancestor, and also showing that we will always overlap, even at stable prime intervals. We cannot avoid interacting, but we can work together to reach a safe and stable mutual existence. We always have been.
+
+My grandmother died a few months ago, at the prime age of 89. A fox crossed in front of my car on the 4am drive home from the hospital that night. I still don’t entirely know what to make of this visitor, but I do know that we have been attached to each other for many generations, wavering and fluctuating and careening together like our moods and movements. And I know that we will be stuck to each other for many more, in a relationship that I hope guarantees our continued existence forever.
+
+This poem is for my Obaba. I miss her very much, and I do have her dimples.
+
+
