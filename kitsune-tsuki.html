@@ -1,206 +1,243 @@
 <style>
-    p, #poem-container { 
-        font: 1.7em serif; 
+    p, #poem-container {
+        font: 1.5em serif;
     }
 
-    p { 
-        margin: 0 20px; 
+    p {
+        margin: 0 20px;
     }
 
-    body {
-      overflow: auto;
+    #poem-container {
+        overflow: hidden;
+        height: 70vh;
+        font-size: 3vh;
     }
 
-    #poem-container { 
-        overflow: hidden; 
-        height: 67vh; 
+    #poem-line {
+        transition: .3s linear;
     }
 
-    #poem-line { 
-        transition: .3s linear; 
+    #poem-line span {
+        position: absolute;
+        transform-origin: 0;
+        translate: 0 -50%;
     }
 
-    #poem-line * { 
-        position: absolute; 
-        transform-origin: 0; 
-        translate: 0 -50%; 
+    #controls {
+        display: flex;
+    }
+
+    #animate {
+        font-size: 1.5em;
+        margin: 20px;
+        cursor: pointer;
     }
 </style>
 
-<div id="poem-container" role="img" aria-label="scrolling poem of two meandering lines, full description in source code">
+<div id="poem-container" role="img" aria-label="main poem body" aria-description="An animated scrolling poem of two repeating lines. One reads “You have my dimples...” and the other reads “the Empress cried aloud, bent her body and rolled on the floor so violently that the bedroom nearly collapsed. In the meantime there appeared from the north-west corner of the bed curtain a fox-spirit which anxiously ran to and fro in all directions.” Each line meanders across the page in relationship to the others’ movements, rendering the poem mostly unreadable until the dimples line arrives at a prime number on the y-axis, when both lines permanently stabilize parallel to each other. The read aloud options read the selected line with pitch that varies based on the y-axis position of the line, with higher pitch being a higher number, and vice-versa. At the bottom of the poem, the words “fox” and “us” appear at irregular intervals that sometimes overlap, approximating individual generational appearances, and scrolling with the poem. The paragraphs below this canvas display the changing y-axis values of each new letter of the lines, where the “we emerge” value describes the dimples line, and “the fox emerges” value describes the empress line.">
     <div id="poem-line"></div>
 </div>
 
-<div id="years"></div>
+<div id="controls">
+    <div>
+        <p>We emerge every <span id="us-years"></span> years</p>
+        <p>The fox emerges every <span id="fox-years"></span> years</p>
+    </div>
+    <button id="animate">begin</button>
+</div>
 
-<button id="animate" style="font-size:1.7em; margin:20px">animate</button>
-
-<p id="read" role="group" aria-label="read lines aloud, pitch changes with meandering">
-    read aloud:
+<p id="read" role="group" aria-label="read lines aloud, pitch changes with movement">
+    Read aloud:<br>
     <label><input type="checkbox" id="read-us">us</label>
     <label><input type="checkbox" id="read-fox">fox</label>
 </p>
 
 <script>
-    const byId = id => document.getElementById(id);
 
-    const stage = byId("poem-container");
-    const strip = byId("poem-line");
-    const years = byId("years");
-    const button = byId("animate");
-    const readAloud = byId("read-");
-    const readUsBox = byId("read-us");
-    const readFoxBox = byId("read-fox");
+    var usText = "you have m y dim ples... ";
+    var foxText = "... the Em press cried aloud, bent her body and rolled on the floor so violently that the bedroom  nearly collapsed. In the m eantim e there appeared from  the north-w est corner of the bed curtain a fox-spirit w hich anxiously ran to and fro in all directions.  ";
 
-    const COLUMN_WIDTH = 12;
-    const TICK_MS = 300;
-    const FOX_MIN = 2,  FOX_MAX = 45;
-    const OUR_MIN = 46, OUR_MAX = 88;
-    const PRIME_BAN_TICKS = 250;
+    var usPeriod;
+    var foxPeriod;
+    var columns;
+    var timer;
+    var tick = 0;
+    var startTick;
 
-    const OUR_TEXT = "you have m y dim ples... ";
-    const FOX_TEXT = "... the Em press cried aloud, bent her body and rolled on the floor so violently that the bedroom  nearly collapsed. In the m eantim e there appeared from  the north-w est corner of the bed curtain a fox-spirit w hich anxiously ran to and fro in all directions.  ";
-
-    let foxPeriod;
-    let ourPeriod;
-    let history;
-    let stageWidth;
-    let stageHeight;
-    let timer;
-    let tick = 0;
-    let runStartTick;
-
-    const speech = speechSynthesis;
-
-    const ourVoice = { checkbox: readUsBox,  word: "" };
-    const foxVoice = { checkbox: readFoxBox, word: "" };
+    // the word each line is in the middle of saying
+    var usWord = "";
+    var foxWord = "";
 
     function gcd(a, b) {
-        return b ? gcd(b, a % b) : a;
-    }
-
-    function isPrime(n, divisor = 2) {
-        return n % divisor ? isPrime(n, divisor + 1) : divisor === n;
-    }
-
-    function randomInt(min, max) {
-        return Math.floor(min + Math.random() * (max - min + 1));
-    }
-
-    function periodToY(period, isFox) {
-        const fraction = isFox
-        ? (period - 2) / 43
-        : (period - 46) / 42;
-        return stageHeight - 40 - fraction * (stageHeight - 80);
-    }
-
-    function glyph(text, column, y, previousY = y) {
-        const angle = Math.atan2(y - previousY, COLUMN_WIDTH);
-        return `<span style="left:${column * COLUMN_WIDTH}px;top:${y}px;rotate:${angle}rad">${text}</span>`;
-    }
-
-    function nextCharacter(text, index, y, voice) {
-        index %= text.length;
-        const character = text[index];
-
-        if (character > " ") {
-            voice.word += character;
-        } 
-        
-        else if (!/[mw]/.test(text[index - 1])) {
-            if (/\w/.test(voice.word) && voice.checkbox.checked) {
-            const utterance = new SpeechSynthesisUtterance(voice.word);
-            utterance.pitch = 2 - 2 * y / stageHeight;
-            utterance.rate  = 0.6 + 0.6 * (readUsBox.checked + readFoxBox.checked);
-            speech.speak(utterance);
+        while (b != 0) {
+            var temp = b;
+            b = a % b;
+            a = temp;
         }
-        voice.word = "";
+        return a;
+    }
+
+    function isPrime(n) {
+        for (var i = 2; i < n; i++) {
+            if (n % i == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function randomNumber(min, max) {
+        return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
+    function say(word, y) {
+        var voices = 0;
+        if (document.getElementById("read-us").checked) {
+            voices = voices + 1;
+        }
+        if (document.getElementById("read-fox").checked) {
+            voices = voices + 1;
         }
 
-        return character;
+        var sound = new SpeechSynthesisUtterance(word);
+        sound.pitch = 2 - y / 35;
+        sound.rate = 0.6 * (1 + voices);
+        speechSynthesis.speak(sound);
     }
 
-    function render() {
-        years.innerHTML = `<p>we emerge every ${ourPeriod} years</p><p>the fox emerges every ${foxPeriod} years</p>`;
+    function letterFor(text, position, y, who) {
+        position = position % text.length;
+        var letter = text[position];
+        var before = text[position - 1];
 
-        strip.innerHTML = history.map((column, i) => {
-        const previous = history[i - 1] || column;
-        return (
-            glyph(column.ourCharacter, column.tick,
-              periodToY(column.ourPeriod), periodToY(previous.ourPeriod)) +
-            glyph(column.foxCharacter, column.tick,
-              periodToY(column.foxPeriod, true), periodToY(previous.foxPeriod, true)) +
-            glyph(column.ourLabel, column.tick, stageHeight - 15) +
-            glyph(column.foxLabel, column.tick, stageHeight - 15)
-        );
-        }).join("");
-
-        strip.style.translate = stageWidth - COLUMN_WIDTH * tick - COLUMN_WIDTH + "px";
-    }
-
-    function reset() {
-        foxPeriod = randomInt(FOX_MIN, FOX_MAX);
-
-        do {
-            ourPeriod = randomInt(OUR_MIN, OUR_MAX);
-        } while (isPrime(ourPeriod));
-
-        history = [];
-        runStartTick = tick;
-        ourVoice.word = foxVoice.word = "";
-        speech.cancel();
-        render();
-    }
-
-    function step() {
-        tick++;
-        const age = tick - runStartTick;
-
-        const mutant = randomInt(FOX_MIN, OUR_MAX);
-
-        if (mutant <= FOX_MAX) {
-            if (gcd(mutant, ourPeriod) > gcd(foxPeriod, ourPeriod)) {
-            foxPeriod = mutant;
-        }
-        } 
-        else {
-            const banned = isPrime(mutant) && age < PRIME_BAN_TICKS;
-            if (!banned && gcd(foxPeriod, mutant) < gcd(foxPeriod, ourPeriod)) {
-                ourPeriod = mutant;
+        if (letter != " ") {
+            if (who == "us") {
+                usWord = usWord + letter;
+            } else {
+                foxWord = foxWord + letter;
+            }
+        } else if (before != "m" && before != "w") {
+            // a word only counts if it starts with a letter, so "..." is skipped
+            if (who == "us") {
+                if (usWord > "A" && document.getElementById("read-us").checked) {
+                    say(usWord, y);
+                }
+                usWord = "";
+            } else {
+                if (foxWord > "A" && document.getElementById("read-fox").checked) {
+                    say(foxWord, y);
+                }
+                foxWord = "";
             }
         }
 
-        history.push({
-            tick,
-            foxPeriod,
-            ourPeriod,
-            foxLabel:     age % foxPeriod ? "" : "fox",
-            ourLabel:     age % ourPeriod ? "" : "us",
-            ourCharacter: nextCharacter(OUR_TEXT, age - 1, periodToY(ourPeriod),       ourVoice),
-            foxCharacter: nextCharacter(FOX_TEXT, age - 1, periodToY(foxPeriod, true), foxVoice),
-        });
+        return letter;
+    }
 
-        if (history.length > stageWidth / COLUMN_WIDTH + 2) {
-            history.shift();
+    function makeLetter(letter, column, y, lastY) {
+        var angle = Math.atan2(y - lastY, 1.5);
+        return '<span style="left:' + column * 1.5 + 'vh;top:' + y + 'vh;rotate:' + angle + 'rad">' + letter + '</span>';
+    }
+
+    function draw() {
+        document.getElementById("us-years").innerText = usPeriod;
+        document.getElementById("fox-years").innerText = foxPeriod;
+
+        var html = "";
+
+        for (var i = 0; i < columns.length; i++) {
+            var column = columns[i];
+            var last = column;
+            if (i > 0) {
+                last = columns[i - 1];
+            }
+
+            html = html + makeLetter(column.usLetter, column.tick, column.usY, last.usY);
+            html = html + makeLetter(column.foxLetter, column.tick, column.foxY, last.foxY);
+            html = html + makeLetter(column.usLabel, column.tick, 68, 68);
+            html = html + makeLetter(column.foxLabel, column.tick, 68, 68);
         }
 
-        render();
+        var line = document.getElementById("poem-line");
+        line.innerHTML = html;
+        line.style.translate = "calc(100% - " + 1.5 * (tick + 1) + "vh)";
     }
 
-    function handleResize() {
-        stageWidth  = stage.clientWidth;
-        stageHeight = stage.clientHeight;
-        render();
-    }
-    window.onresize = handleResize;
+    function reset() {
+        foxPeriod = randomNumber(2, 45);
 
-    animateButton.addEventListener("click", () => {
+        usPeriod = randomNumber(46, 88);
+        while (isPrime(usPeriod)) {
+            usPeriod = randomNumber(46, 88);
+        }
+
+        columns = [];
+        startTick = tick;
+        usWord = "";
+        foxWord = "";
+        speechSynthesis.cancel();
+        draw();
+    }
+
+    function step() {
+        tick = tick + 1;
+        var age = tick - startTick;
+
+        var mutant = randomNumber(2, 88);
+
+        if (mutant < 46) {
+            if (gcd(mutant, usPeriod) > gcd(foxPeriod, usPeriod)) {
+                foxPeriod = mutant;
+            }
+        } else {
+            var tooEarly = isPrime(mutant) && age < 250;
+            if (!tooEarly && gcd(foxPeriod, mutant) < gcd(foxPeriod, usPeriod)) {
+                usPeriod = mutant;
+            }
+        }
+
+        var usY = 65 - 60 * (usPeriod - 46) / 42;
+        var foxY = 65 - 60 * (foxPeriod - 2) / 43;
+
+        var usLabel = "";
+        if (age % usPeriod == 0) {
+            usLabel = "us";
+        }
+
+        var foxLabel = "";
+        if (age % foxPeriod == 0) {
+            foxLabel = "fox";
+        }
+
+        var column = {
+            tick: tick,
+            usY: usY,
+            foxY: foxY,
+            usLabel: usLabel,
+            foxLabel: foxLabel,
+            usLetter: letterFor(usText, age - 1, usY, "us"),
+            foxLetter: letterFor(foxText, age - 1, foxY, "fox")
+        };
+
+        columns.push(column);
+
+        if (columns.length > 200) {
+            columns.shift();
+        }
+
+        draw();
+    }
+
+    document.getElementById("animate").onclick = function () {
         reset();
-        timer ||= setInterval(step, TICK_MS);
-    });
+        if (timer == undefined) {
+            timer = setInterval(step, 300);
+        }
+    };
 
-    readAloud.addEventListener("change", () => speech.cancel());
+    document.getElementById("read").onchange = function () {
+        speechSynthesis.cancel();
+    };
 
     reset();
-    handleResize();
 </script>
