@@ -1,5 +1,5 @@
-# "Kitsune-tsuki" in Taper #17
-This repository holds the full human-readable and accessible code for my poem, "Kitsune-tsuki". The version published in Taper is minified, to fit within the 2KB size limit.
+# "Kitsune-tsuki"
+This repository holds the full human-readable and accessible code for my poem, "Kitsune-tsuki".
 
 The rendered version of the full readable and accessible code can be found at [yone.house/kitsune-tsuki](https://yone.house/kitsune-tsuki).
 
